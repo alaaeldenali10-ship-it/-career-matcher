@@ -92,13 +92,13 @@ async function send(v){
   say(v,true);history.push({role:'user',text:v});
   const wait=el('div','بيكتب...','msg');chat.append(wait);
   try{
-    const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({history})});
+    const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({history}),signal:AbortSignal.timeout(45000)});
     if(!r.ok)throw 0;
     const {text}=await r.json();
     history.push({role:'model',text});
     say(text.replace(/\[FIELD:\w+\]/g,'').trim());
     const k=(text.match(/\[FIELD:(\w+)\]/)||[])[1];
-    if(DB[k])chat.append(btn('كمّل في '+DB[k].n,()=>choose(k),'main'));
+    if(DB[k]){chat.querySelector('.go')?.remove();chat.append(btn('كمّل في '+DB[k].n,()=>choose(k),'main go'))}
   }catch(e){history.pop();say('حصلت مشكلة في الاتصال، جرّب تبعت تاني.')}
   wait.remove();busy=false;
 }
