@@ -6,6 +6,8 @@ const SYSTEM = `أنت مساعد توجيه مهني لطلاب الجامعة 
 ساعده كمان في الـ CV والتدريب على الإنترفيو، ومن غير ما تألف خبرات ليه.
 ممنوع تكتب أي لينك. ما تطلبش اسم أو تليفون أو أي بيانات شخصية. لو طلع أقل من 18 وقف المحادثة بلطف.`;
 
+const MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).end();
   const history = req.body?.history;
@@ -14,21 +16,25 @@ export default async function handler(req, res) {
     role: m.role === 'model' ? 'model' : 'user',
     parts: [{ text: String(m.text).slice(0, 3000) }]
   }));
-  const model = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
-  try {
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
-      body: JSON.stringify({ systemInstruction: { parts: [{ text: SYSTEM }] }, contents })
-    });
-    const data = await r.json();
-    if (!r.ok) { console.error(data); return res.status(502).end(); }
-    const text = (data.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('');
-    if (!text) return res.status(502).end();
-    // أي لينك يطلع من الموديل بيتشال
-    res.status(200).json({ text: text.replace(/(https?:\/\/|www\.)\S+/g, '') });
-  } catch (e) {
-    console.error(e);
-    res.status(502).end();
+  const body = JSON.stringify({ systemInstruction: { parts: [{ text: SYSTEM }] }, contents });
+
+  // لو الموديل الأول مشغول أو فيه مشكلة، يجرب التاني
+  for (const model of MODELS) {
+    try {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
+        body
+      });
+      const data = await r.json();
+      const text = (data.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('');
+      if (r.ok && text) {
+        return res.status(200).json({ text: text.replace(/(https?:\/\/|www\.)\S+/g, '') });
+      }
+      console.error(model, data.error?.message || 'empty reply');
+    } catch (e) {
+      console.error(model, e);
+    }
   }
+  res.status(502).end();
 }
