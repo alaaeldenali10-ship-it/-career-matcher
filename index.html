@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Career & Skill Matcher</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap');
+*{box-sizing:border-box}
+body{font-family:'Cairo',sans-serif;background:#0f172a;color:#f8fafc;margin:0;padding:12px;line-height:1.7}
+main{max-width:600px;margin:auto;background:#1e293b;padding:16px;border-radius:20px}
+h1{color:#38bdf8;font-size:22px;text-align:center;margin:0 0 10px}
+h2{font-size:17px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;font-size:11px}
+.tags span,.card{background:#0f172a;border:1px solid #334155;border-radius:10px;padding:4px 8px}
+.card{padding:12px;margin-bottom:10px;font-size:14px}
+.msg{white-space:pre-wrap;padding:10px 14px;border-radius:14px;margin-bottom:10px;width:fit-content;max-width:85%;background:#0f172a;border:1px solid #334155;font-size:14px}
+.me{background:#0369a1;margin-inline-start:auto}
+button,input{font-family:inherit;font-size:14px;border-radius:10px;border:1px solid #334155;padding:10px;color:#fff;background:#0f172a}
+button{cursor:pointer;margin:0 0 8px 6px}
+.main{background:#0369a1;width:100%}
+.opt{display:block;width:100%;text-align:start}
+form{display:flex;gap:8px}input{flex:1;min-width:0}
+a{color:#34d399}
+</style>
+</head>
+<body>
+<main><h1>AI Career Matcher 🎯</h1><div class="tags" id="tags"></div><div id="app"></div></main>
+<script>
+const Q=[
+['HTML','HTML بتستخدم في إيه؟','بناء هيكل ومحتوى الصفحة','تخزين البيانات','تعديل الصور','HTML بتحدد العناصر اللي في الصفحة.'],
+['HTML','أنهي وسم لأكبر عنوان؟','<h1>','<h6>','<head>','العناوين من h1 (الأكبر) لحد h6.'],
+['HTML','أنهي وسم بيعمل لينك؟','<a>','<link>','<url>','<a> مع href للينك، و<link> لربط ملفات زي CSS.'],
+['HTML','عشان تعرض صورة تستخدم:','<img>','<pic>','<src>','<img> ومعاها src لمسار الصورة.'],
+['HTML','فايدة خاصية alt في الصورة:','نص بديل يوصف الصورة','تكبير الصورة','تغيير لونها','بيظهر لو الصورة ما حملتش، وبيقراه قارئ الشاشة.'],
+['HTML','قايمة مرقمة بتتعمل بـ:','<ol>','<ul>','<dl>','ol مرقمة، وul نقط.'],
+['HTML','المحتوى اللي بيظهر للمستخدم بيتكتب جوه:','<body>','<head>','<meta>','head للمعلومات عن الصفحة، وbody للمحتوى.'],
+['CSS','CSS مسؤولة عن:','شكل وتنسيق الصفحة','قاعدة البيانات','تشغيل السيرفر','CSS للألوان والخطوط والترتيب.'],
+['CSS','خاصية لون النص:','color','text-color','font-color','color للنص، وbackground-color للخلفية.'],
+['CSS','أنهي selector بيختار class اسمها box؟','.box','#box','box','النقطة للـ class، و# للـ id.'],
+['CSS','المسافة بين محتوى العنصر وحدوده:','padding','margin','border','padding جوه الحدود، وmargin براها.'],
+['CSS','عشان تغير حجم الخط:','font-size','text-size','font-style','font-size هي المسؤولة عن الحجم.'],
+['CSS','عشان ترتب عناصر جنب بعض بمرونة:','display: flex','display: none','position: static','flex بيرص العناصر في صف أو عمود.'],
+['JavaScript','JavaScript بتضيف للصفحة:','التفاعل والحركة','الهيكل بس','الاستضافة','JavaScript بتخلي الصفحة ترد على المستخدم.'],
+['JavaScript','عشان تعرّف متغير قيمته ما تتغيرش:','const','let','var','const ما ينفعش يتعاد تعيينها.'],
+['JavaScript','ناتج "2" + 3 هو:','"23"','5','خطأ','الجمع مع نص بيلزق القيمتين.'],
+['JavaScript','عشان تطبع في الـ console:','console.log()','print()','echo()','console.log بتظهر القيمة في أدوات المطور.'],
+['JavaScript','أنهي ده Array؟','[1, 2, 3]','{1, 2, 3}','(1, 2, 3)','المصفوفة بأقواس مربعة.'],
+['أساسيات الويب','البرنامج اللي بيعرض المواقع:','المتصفح','السيرفر','المترجم','المتصفح بيقرا الملفات ويعرضها.'],
+['أساسيات الويب','الملف الرئيسي للموقع غالباً اسمه:','index.html','main.css','start.txt','السيرفر بيفتح index.html تلقائياً.']];
+const DB={
+web:{n:'تطوير الويب',k:['ويب','مواقع','برمج','web'],like:'الكمبيوتر',r:['HTML و CSS','أساسيات JavaScript','3 مشاريع صغيرة','نشر معرض أعمالك'],r2:['JavaScript متقدم و DOM','التعامل مع APIs','Git و GitHub','مقدمة React']},
+design:{n:'التصميم الجرافيكي و UI/UX',k:['تصميم','رسم','design','جرافيك'],like:'الرسم والإبداع',r:['مبادئ التصميم والألوان','أساسيات Figma','تصميم شاشات تطبيق','بناء Portfolio']},
+data:{n:'تحليل البيانات',k:['بيانات','داتا','data','تحليل','ذكاء'],like:'الأرقام والتحليل',r:['Excel','SQL','أساسيات Python','مشروع تحليل بيانات']},
+marketing:{n:'التسويق الرقمي',k:['تسويق','اعلان','إعلان','marketing'],like:'التعامل مع الناس',r:['أساسيات التسويق','صناعة المحتوى','إعلانات Meta','قياس النتائج']},
+video:{n:'المونتاج وصناعة الفيديو',k:['مونتاج','فيديو','video'],like:'الرسم والإبداع',r:['أساسيات المونتاج','القص والصوت','فيديوهات قصيرة','معرض أعمال']},
+translate:{n:'الترجمة وكتابة المحتوى',k:['ترجم','كتابة','محتوى','لغات'],like:'اللغات والكتابة',r:['قوة اللغة','أساسيات الترجمة','كتابة محتوى','نماذج أعمال']}};
+const app=document.getElementById('app'),tags=document.getElementById('tags');
+const P={};let field,chat,tick;
+function el(t,x,c){const e=document.createElement(t);if(x)e.textContent=x;if(c)e.className=c;return e}
+function btn(x,f,c){const b=el('button',x,c);b.type='button';b.onclick=f;return b}
+function say(x,me){chat.append(el('div',x,me?'msg me':'msg'))}
+// كل سؤال بيستنى إجابة واحدة بس، فالرسايل ما تتلخبطش
+function ask(q,opts,free,done){
+  say(q);
+  const box=el('div');
+  const send=v=>{box.remove();say(v,true);done(v)};
+  opts.forEach(o=>box.append(btn(o,()=>send(o))));
+  if(free){
+    const f=el('form'),i=el('input');i.placeholder='اكتب هنا...';
+    const b=el('button','➤');f.append(i,b);
+    f.onsubmit=e=>{e.preventDefault();const v=i.value.trim();if(v)send(v)};
+    box.append(f);
+  }
+  chat.append(box);box.scrollIntoView({block:'nearest'});
+}
+function keep(k,v){P[k]=v;tags.append(el('span',k+': '+v))}
+const history=[];let busy=false;
+function start(){
+  app.replaceChildren(el('p','الموقع ده لطلاب الجامعة والمعاهد والخريجين. عندك 18 سنة أو أكتر؟'),
+    btn('أيوه',()=>{chat=el('div');openChat();say('أهلاً بيك! إنت طالب ولا خريج؟ وبتدرس أو درست إيه؟')},'main'),
+    btn('لا',()=>app.replaceChildren(el('p','للأسف الموقع ده مش متاح لأقل من 18 سنة.')),'main'));
+}
+function openChat(){
+  const f=el('form'),i=el('input');i.placeholder='اكتب هنا...';
+  f.append(i,el('button','➤'));
+  f.onsubmit=e=>{e.preventDefault();const v=i.value.trim();if(v&&!busy){i.value='';send(v)}};
+  app.replaceChildren(chat,f,btn('ساعدني في الـ CV',()=>send('عايز مساعدة في كتابة الـ CV')),btn('درّبني على إنترفيو',()=>send('دربني على إنترفيو')));
+}
+async function send(v){
+  if(busy)return;busy=true;
+  say(v,true);history.push({role:'user',text:v});
+  const wait=el('div','بيكتب...','msg');chat.append(wait);
+  try{
+    const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({history})});
+    if(!r.ok)throw 0;
+    const {text}=await r.json();
+    history.push({role:'model',text});
+    say(text.replace(/\[FIELD:\w+\]/g,'').trim());
+    const k=(text.match(/\[FIELD:(\w+)\]/)||[])[1];
+    if(DB[k])chat.append(btn('كمّل في '+DB[k].n,()=>choose(k),'main'));
+  }catch(e){history.pop();say('حصلت مشكلة في الاتصال، جرّب تبعت تاني.')}
+  wait.remove();busy=false;
+}
+function choose(k){
+  field=k;keep('المجال',DB[k].n);
+  if(k!=='web')return plan(false);
+  app.replaceChildren(el('h2','اختبار المبتدئ'),el('p','20 سؤال، دقيقة لكل سؤال. محتاج 16 عشان تعدي.'),btn('ابدأ الاختبار',()=>quiz(0,[]),'main'));
+}
+function quiz(i,wrong){
+  if(i===Q.length)return result(wrong);
+  const [topic,q,ok,a,b,why]=Q[i],time=el('b');
+  app.replaceChildren(time,el('h2',q),el('p',`سؤال ${i+1} من ${Q.length} (${topic})`));
+  const next=p=>{clearInterval(tick);if(p!==ok)wrong.push({topic,q,ok,why,p});quiz(i+1,wrong)};
+  [ok,a,b].sort(()=>Math.random()-.5).forEach(t=>{const o=btn(t,()=>next(t),'opt');o.dir='auto';app.append(o)});
+  app.append(btn('مش عارف',()=>next('مش عارف'),'opt'));
+  const end=Date.now()+60000;
+  const draw=()=>{const s=Math.ceil((end-Date.now())/1000);if(s<=0)return next('الوقت خلص');time.textContent=`⏱ ${s} ثانية`};
+  draw();tick=setInterval(draw,250);
+}
+function result(wrong){
+  const score=Q.length-wrong.length,pass=score>=16;
+  app.replaceChildren(el('h2',`نتيجتك ${score} من ${Q.length}: ${pass?'تبدأ من المتوسط':'تبدأ من المبتدئ'}`));
+  if(wrong.length)app.append(el('p','راجع على: '+[...new Set(wrong.map(w=>w.topic))].join('، ')));
+  wrong.forEach(w=>{const c=el('div','','card');[w.q,'إجابتك: '+w.p,'الصح: '+w.ok,w.why].forEach(x=>c.append(el('div',x)));app.append(c)});
+  app.append(btn('اعرض خطتي',()=>plan(pass),'main'));scrollTo(0,0);
+}
+function plan(pass){
+  const d=DB[field],weeks=pass?d.r2:d.r,count=el('p','0% مكتمل');
+  app.replaceChildren(el('h2',`خطتك: ${d.n}`));
+  weeks.forEach((w,n)=>{
+    const c=el('div','','card'),l=el('label'),box=el('input'),a=el('a','ابحث عن كورس مجاني');
+    box.type='checkbox';
+    box.onchange=()=>{count.textContent=app.querySelectorAll('input:checked').length*25+'% مكتمل'};
+    l.append(box,` أسبوع ${n+1}: ${w}`);
+    a.href='https://www.youtube.com/results?search_query='+encodeURIComponent('كورس '+w+' '+d.n);
+    a.target='_blank';a.rel='noopener';
+    c.append(l,el('br'),a);app.append(c);
+  });
+  app.append(count,btn('ارجع للمساعد',openChat,'main'),btn('جلسة جديدة',()=>location.reload(),'main'));scrollTo(0,0);
+}
+start();
+</script>
+</body>
+</html>
